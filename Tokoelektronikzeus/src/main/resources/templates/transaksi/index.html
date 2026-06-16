@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat Transaksi – Zeus</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav>
+    <div class="nav-brand">⚡ Zeus <span>Toko Elektronik</span></div>
+    <div class="nav-links">
+        <a href="/dashboard" class="nav-link">Dashboard</a>
+        <a href="/barang" class="nav-link">Barang</a>
+        <a href="/customer" class="nav-link">Customer</a>
+        <a href="/transaksi" class="nav-link active">Transaksi</a>
+        <a href="/laporan/stok" class="nav-link">Laporan</a>
+    </div>
+    <div class="nav-right">
+        <a href="/logout" class="btn btn-secondary btn-sm">Keluar</a>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="page-header">
+        <div>
+            <h2>Riwayat Transaksi</h2>
+            <p>Semua transaksi jual dan beli</p>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <a href="/transaksi/baru?jenis=JUAL" class="btn btn-success">+ Jual</a>
+            <a href="/transaksi/baru?jenis=BELI" class="btn btn-primary">+ Beli</a>
+        </div>
+    </div>
+
+    <!-- Flash messages -->
+    <div class="alert alert-success" th:if="${sukses}" th:text="${sukses}"></div>
+    <div class="alert alert-danger"  th:if="${error}"  th:text="${error}"></div>
+
+    <!-- Filter jenis -->
+    <div style="display:flex; gap:8px; margin-bottom:20px;">
+        <a th:href="@{/transaksi}" class="btn btn-sm"
+           th:classappend="${filterJenis == null} ? 'btn-primary' : 'btn-secondary'">Semua</a>
+        <a th:href="@{/transaksi(jenis='JUAL')}" class="btn btn-sm"
+           th:classappend="${filterJenis == 'JUAL'} ? 'btn-success' : 'btn-secondary'">Penjualan</a>
+        <a th:href="@{/transaksi(jenis='BELI')}" class="btn btn-sm"
+           th:classappend="${filterJenis == 'BELI'} ? 'btn-primary' : 'btn-secondary'">Pembelian</a>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>No. Transaksi</th>
+                    <th>Jenis</th>
+                    <th>Customer</th>
+                    <th>Kasir</th>
+                    <th>Tanggal</th>
+                    <th>Total</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="t : ${listTransaksi}">
+                    <td style="font-family:monospace; color:#f0b429; font-weight:600;" th:text="${t.noTransaksi}"></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${t.jenisTransaksi.name() == 'JUAL'} ? 'badge-jual' : 'badge-beli'"
+                              th:text="${t.jenisTransaksi.name() == 'JUAL'} ? 'Jual' : 'Beli'"></span>
+                    </td>
+                    <td th:text="${t.customer != null} ? ${t.customer.namaCustomer} : '—'"></td>
+                    <td th:text="${t.user.username}"></td>
+                    <td th:text="${#temporals.format(t.tanggalTransaksi, 'dd/MM/yyyy HH:mm')}"></td>
+                    <td th:text="'Rp ' + ${#numbers.formatDecimal(t.totalHarga, 0, 'COMMA', 0, 'POINT')}"></td>
+                    <td>
+                        <a th:href="@{/transaksi/detail/{no}(no=${t.noTransaksi})}" class="btn btn-secondary btn-sm">Detail</a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(listTransaksi)}">
+                    <td colspan="7" style="text-align:center; color:#4b5563; padding:32px;">Belum ada transaksi.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

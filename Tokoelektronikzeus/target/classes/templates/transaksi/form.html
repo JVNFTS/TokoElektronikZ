@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Transaksi – Zeus</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .total-box {
+            background: #0f1d30; border: 1px solid #1e2d45;
+            border-radius: 10px; padding: 20px 24px;
+            display: flex; justify-content: space-between; align-items: center;
+            margin-top: 20px;
+        }
+        .total-label { color: #9ca3af; font-size: 14px; }
+        .total-value { color: #f0b429; font-size: 28px; font-weight: 700; }
+        .items-section { margin: 24px 0; }
+        .items-section h3 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: #6b7280; margin-bottom: 14px; }
+    </style>
+</head>
+<body>
+<nav>
+    <div class="nav-brand">⚡ Zeus <span>Toko Elektronik</span></div>
+    <div class="nav-links">
+        <a href="/dashboard" class="nav-link">Dashboard</a>
+        <a href="/barang" class="nav-link">Barang</a>
+        <a href="/customer" class="nav-link">Customer</a>
+        <a href="/transaksi" class="nav-link active">Transaksi</a>
+        <a href="/laporan/stok" class="nav-link">Laporan</a>
+    </div>
+    <div class="nav-right">
+        <a href="/logout" class="btn btn-secondary btn-sm">Keluar</a>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="page-header">
+        <div>
+            <h2 th:text="${jenisTransaksi == 'JUAL'} ? 'Transaksi Penjualan' : 'Transaksi Pembelian'"></h2>
+            <p th:text="'No. Transaksi: ' + ${noTransaksi}" style="font-family:monospace; color:#f0b429;"></p>
+        </div>
+        <a href="/transaksi" class="btn btn-secondary">← Batal</a>
+    </div>
+
+    <form action="/transaksi/simpan" method="post" id="formTransaksi">
+        <input type="hidden" name="noTransaksi" th:value="${noTransaksi}">
+        <input type="hidden" name="jenisTransaksi" th:value="${jenisTransaksi}">
+
+        <!-- Info Transaksi -->
+        <div class="form-card" style="max-width:100%; margin-bottom:20px;">
+            <div class="form-grid">
+                <!-- Customer hanya untuk transaksi JUAL -->
+                <div class="form-group" th:if="${jenisTransaksi == 'JUAL'}">
+                    <label>Customer (opsional)</label>
+                    <select name="customerId">
+                        <option value="">— Pelanggan Umum —</option>
+                        <option th:each="c : ${listCustomer}"
+                                th:value="${c.id}"
+                                th:text="${c.namaCustomer}"></option>
+                    </select>
+                </div>
+                <div class="form-group full">
+                    <label>Keterangan</label>
+                    <input type="text" name="keterangan" placeholder="Keterangan transaksi (opsional)">
+                </div>
+            </div>
+        </div>
+
+        <!-- Daftar Item -->
+        <div class="items-section">
+            <h3>Item Barang</h3>
+            <div id="itemContainer"></div>
+
+            <button type="button" class="btn btn-secondary" onclick="tambahItem()" style="margin-top:8px;">
+                + Tambah Barang
+            </button>
+        </div>
+
+        <!-- Total -->
+        <div class="total-box">
+            <span class="total-label">Total Transaksi</span>
+            <span class="total-value" id="totalDisplay">Rp 0</span>
+        </div>
+
+        <div style="margin-top:24px; display:flex; gap:12px;">
+            <button type="submit" class="btn btn-primary" style="padding:12px 32px; font-size:15px;">
+                Simpan Transaksi
+            </button>
+            <a href="/transaksi" class="btn btn-secondary">Batal</a>
+        </div>
+    </form>
+</div>
+
+<script th:inline="javascript">
+    // Data barang dari server
+    const dataBarang = /*[[${listBarang}]]*/ [];
+
+    function formatRupiah(angka) {
+        return 'Rp ' + Math.round(angka).toLocaleString('id-ID');
+    }
+
+    function tambahItem() {
+        const container = document.getElementById('itemContainer');
+        const idx = container.children.length;
+
+        const row = document.createElement('div');
+        row.className = 'item-row';
+
+        let options = '<option value="">-- Pilih Barang --</option>';
+        dataBarang.forEach(b => {
+            options += `<option value="${b.kodeBarang}" data-harga="${b.harga}" data-stok="${b.stok}">
+                ${b.namaBarang} — Rp ${b.harga.toLocaleString('id-ID')} (Stok: ${b.stok})
+            </option>`;
+        });
+
+        row.innerHTML = `
+            <div class="form-group" style="margin:0;">
+                <select name="kodeBarang" onchange="hitungTotal()" required>
+                    ${options}
+                </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+                <input type="number" name="jumlah" value="1" min="1"
+                       placeholder="Jml" onchange="hitungTotal()" required>
+            </div>
+            <button type="button" class="btn-remove" onclick="hapusItem(this)">✕</button>
+        `;
+
+        container.appendChild(row);
+        hitungTotal();
+    }
+
+    function hapusItem(btn) {
+        btn.closest('.item-row').remove();
+        hitungTotal();
+    }
+
+    function hitungTotal() {
+        let total = 0;
+        document.querySelectorAll('.item-row').forEach(row => {
+            const sel = row.querySelector('select[name="kodeBarang"]');
+            const jml = row.querySelector('input[name="jumlah"]');
+            if (sel && jml && sel.value) {
+                const opt = sel.selectedOptions[0];
+                const harga = parseFloat(opt.dataset.harga || 0);
+                total += harga * (parseInt(jml.value) || 0);
+            }
+        });
+        document.getElementById('totalDisplay').textContent = formatRupiah(total);
+    }
+
+    // Tambah 1 row kosong saat halaman load
+    tambahItem();
+</script>
+</body>
+</html>
